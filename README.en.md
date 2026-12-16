@@ -2,6 +2,8 @@
 
 A local, self-hosted Windows toolkit that automatically connects to a configured WiFi network, signs in through a captive portal, recovers from cold-boot WiFi adapter issues with a one-time reboot, and keeps the session alive with a lightweight background monitor.
 
+Designed for unattended PCs in a lab or office behind a captive-portal WiFi: after an unexpected power loss or reboot the WiFi session is not authenticated and a remote-control app cannot connect. Instead of travelling to the machine or asking someone to press the power button (and handing over your Windows password and files), only the power-on step is left to external power-on hardware or a helpful hand — auto-logon, WiFi connection and portal login are all handled automatically, and the one-click switch turns the whole auto-logon chain off or back on at any time.
+
 > 中文完整文档见 [README.md](README.md)。
 
 ## Features
