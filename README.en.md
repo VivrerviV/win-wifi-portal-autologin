@@ -1,0 +1,86 @@
+# win-wifi-portal-autologin
+
+A local, self-hosted Windows toolkit that automatically connects to a configured WiFi network, signs in through a captive portal, recovers from cold-boot WiFi adapter issues with a one-time reboot, and keeps the session alive with a lightweight background monitor.
+
+> 中文完整文档见 [README.md](README.md)。
+
+## Features
+
+- Boot-time check for visible WiFi signals; if **no SSID is visible at all**, reboot once (guarded by a boot-epoch marker) to recover USB WiFi adapters that are not ready after a full power-off.
+- Connect to a configured `ssid`, probe internet connectivity, and log in via a captive portal when needed.
+- Two portal adapters:
+  - `srun`: Shenlan/Srun portal API plus Edge browser automation fallback;
+  - `browser`: generic HTML login form via Microsoft Edge CDP with configurable CSS selectors and success-URL pattern.
+- Lightweight Python standard-library monitor: probes internet every 10 seconds by default, reconnects the target WiFi when it disappears, re-authenticates when a portal intercepts traffic, and backs off exponentially on failures. It never takes over when another WiFi network is in use.
+- Credentials are encrypted locally with Windows DPAPI (`credentials.dat`, current user); logs never contain passwords or tokens.
+- Optional Windows auto-logon helper (`autologon.ps1`) using `AutoAdminLogon` and an LSA Secret (disabled by default; use only on trusted personal machines).
+- No third-party npm/pip dependencies. Configuration is plain JSON; real `config.json`, credentials, logs, and state files are git-ignored.
+
+## Requirements
+
+- Windows 10/11 x64
+- Node.js 22+ (tested on Node.js 26)
+- Python 3.9+ (standard library only; used by the default background monitor)
+- Microsoft Edge
+- Windows PowerShell 5.1+ (included with Windows)
+
+## Quick start
+
+1. Copy `config.example.json` to `config.json` and edit `ssid`, `portalType`, `portalBaseUrl`, `portalLoginPath`, `portalPagePattern`, and browser selectors as needed. `192.0.2.10` is a documentation placeholder.
+2. Run `setup_credentials.cmd` and enter your portal username and password. They are encrypted with DPAPI for the current Windows user.
+3. Run `run_once.cmd` for a one-shot boot-flow test, or `diagnose_network.cmd` to inspect WiFi/portal status without logging in or reconnecting.
+4. Install scheduled tasks:
+   - `install_autostart.cmd` → task `WiFiPortal-AutoLogin` (runs `auto_login.js` hidden after logon);
+   - `install_monitor.cmd` → task `WiFiPortal-Monitor` (runs `monitor_daemon.py` with `pythonw.exe`).
+5. Optional: run `enable_autologon.cmd` to enable Windows automatic desktop logon (requires administrator approval and your Windows password). Use `disable_autologon.cmd` to remove it.
+
+## Configuration overview
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `ssid` | required | Target WiFi SSID |
+| `portalType` | `"srun"` | `"srun"` (Srun API + browser fallback) or `"browser"` (generic HTML form via Edge CDP) |
+| `portalBaseUrl` | required | Portal base URL, e.g. `http://192.0.2.10` |
+| `portalFallbackBaseUrls` | `[]` | Optional fallback portal base URLs |
+| `portalLoginPath` | `/srun_portal_pc?ac_id=1&theme=pro` for `srun`, `/` for `browser` | Portal login page path |
+| `portalPagePattern` | Srun page pattern in example | Regex that identifies a portal page; leave empty to accept any non-empty HTTP 200 response |
+| `allowOpenProfile` | `false` | Allow creating an **open** WiFi profile if the target profile is missing; keep `false` for WPA/WPA2 (connect manually once first) |
+| `startDelaySec` / `signalWaitSec` / `postRebootWindowMin` / `connectTimeoutSec` | `5` / `60` / `20` / `45` | Boot-flow timing controls |
+| `useBrowser` / `browserVisible` / `keepBrowserOpen` / `browserPath` | `true` / `true` / `false` / `""` | Edge automation options (empty `browserPath` auto-detects Edge) |
+| `browser.selectors.*` | `#username`, `#password`, `#login-account`, `#captcha`, `.panel-captcha` | CSS selectors for generic form login |
+| `browser.successUrlPattern` | `srun_portal_success` | Case-insensitive regex test against the success page URL |
+| `monitor.*` | see `config.example.json` | Probe interval/timeouts, reconnect cooldown, retry backoff, heartbeat, browser fallback toggle |
+
+You can also point to a config file outside the project directory with the `WIFI_PORTAL_CONFIG` environment variable.
+
+For a non-Srun portal, set `"portalType": "browser"`, adjust `portalLoginPath` and the CSS selectors (use your browser's DevTools inspector), and leave `portalPagePattern` empty or set it to a page marker.
+
+## Scripts
+
+| File | What it does |
+| --- | --- |
+| `setup_credentials.cmd` | GUI dialog to save portal credentials (DPAPI encrypted) |
+| `run_once.cmd` | Run `auto_login.js --once` once with console output |
+| `diagnose_network.cmd` | Run the Python monitor in dry-run mode (no login, no reconnect) |
+| `install_autostart.cmd` / `uninstall_autostart.cmd` | Register/remove the logon task `WiFiPortal-AutoLogin` |
+| `install_monitor.cmd` / `uninstall_monitor.cmd` | Register/remove the logon task `WiFiPortal-Monitor` |
+| `monitor_status.cmd` | Show background monitor state |
+| `enable_autologon.cmd` / `disable_autologon.cmd` | Optional Windows auto-logon configuration (admin required) |
+
+## Security notes
+
+- Enabling Windows auto-logon lowers physical security: anyone with physical access can reach your desktop. The password is stored in the Windows LSA Secret (not plaintext in this repo), but it is still a local recoverable credential. Use only on a trusted personal PC.
+- Never commit `config.json`, `credentials.dat`, `state.json`, `monitor_state.json`, logs, or browser profiles. They are listed in `.gitignore`.
+
+## Tests
+
+```powershell
+node --test tests
+python tests/test_monitor_daemon.py
+```
+
+The integration test `tests/monitor_flow.test.js` is skipped unless `RUN_INTEGRATION=1` is set on a configured machine.
+
+## License
+
+[MIT](LICENSE) © 2026 VivrerviV

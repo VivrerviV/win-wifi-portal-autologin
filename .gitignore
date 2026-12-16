@@ -1,0 +1,25 @@
+# Local configuration and secrets
+config.json
+credentials.dat
+windows_password.dat
+
+# Runtime state, locks, logs and browser profiles
+state.json
+monitor_state.json
+monitor.pid
+run.lock
+last_result.json
+switch.log
+logs/
+browser-profile/
+wlan-profile.xml
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/
+node_modules/
+__pycache__/
+*.pyc

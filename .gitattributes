@@ -1,0 +1,3 @@
+*.ps1 -text
+*.cmd -text
+*.vbs -text

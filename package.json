@@ -1,0 +1,17 @@
+{
+  "name": "win-wifi-portal-autologin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Windows WiFi auto-connect and captive-portal login toolbox with boot recovery and a lightweight background monitor.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test tests",
+    "test:py": "python tests/test_monitor_daemon.py",
+    "dry-run": "node auto_login.js --dry-run",
+    "monitor:dry-run": "node monitor.js --dry-run",
+    "monitor:status": "python monitor_daemon.py --status"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "_readme": "复制本文件为 config.json 并按自己的网络环境修改。config.json 可能包含内网地址，已被 .gitignore 忽略。",
+  "ssid": "YOUR_WIFI_SSID",
+  "portalType": "srun",
+  "portalBaseUrl": "http://192.0.2.10",
+  "portalFallbackBaseUrls": [],
+  "portalLoginPath": "/srun_portal_pc?ac_id=1&theme=pro",
+  "portalPagePattern": "CONFIG|srun_portal_pc|srun_portal",
+  "allowOpenProfile": false,
+  "startDelaySec": 5,
+  "signalWaitSec": 60,
+  "postRebootWindowMin": 20,
+  "connectTimeoutSec": 45,
+  "useBrowser": true,
+  "browserVisible": true,
+  "keepBrowserOpen": false,
+  "browserPath": "",
+  "browser": {
+    "selectors": {
+      "username": "#username",
+      "password": "#password",
+      "submit": "#login-account",
+      "captchaInput": "#captcha",
+      "captchaPanel": ".panel-captcha"
+    },
+    "successUrlPattern": "srun_portal_success"
+  },
+  "monitor": {
+    "checkIntervalSec": 10,
+    "probeTimeoutMs": 3000,
+    "portalProbeTimeoutMs": 3500,
+    "ssidRefreshSec": 60,
+    "reconnectCooldownSec": 25,
+    "reconnectWaitSec": 20,
+    "authRetryBaseSec": 30,
+    "authRetryMaxSec": 900,
+    "stateHeartbeatSec": 60,
+    "heartbeatLogMin": 60,
+    "autoReconnect": true,
+    "useBrowserFallback": true
+  }
+}
