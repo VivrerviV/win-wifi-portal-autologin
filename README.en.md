@@ -14,6 +14,7 @@ A local, self-hosted Windows toolkit that automatically connects to a configured
 - Lightweight Python standard-library monitor: probes internet every 10 seconds by default, reconnects the target WiFi when it disappears, re-authenticates when a portal intercepts traffic, and backs off exponentially on failures. It never takes over when another WiFi network is in use.
 - Credentials are encrypted locally with Windows DPAPI (`credentials.dat`, current user); logs never contain passwords or tokens.
 - Optional Windows auto-logon helper (`autologon.ps1`) using `AutoAdminLogon` and an LSA Secret (disabled by default; use only on trusted personal machines).
+- **One-click master switch (included)**: `switch_on.cmd` / `switch_off.cmd` toggle both Windows auto-logon and the `WiFiPortal-AutoLogin` logon task in a single double-click; `switch_status.cmd` shows the combined state. The first enable validates and saves a DPAPI-encrypted copy of the Windows password (`windows_password.dat`) for the current user so later toggles need only the UAC prompt; disabling keeps configuration, portal credentials and program files intact.
 - No third-party npm/pip dependencies. Configuration is plain JSON; real `config.json`, credentials, logs, and state files are git-ignored.
 
 ## Requirements
@@ -33,6 +34,7 @@ A local, self-hosted Windows toolkit that automatically connects to a configured
    - `install_autostart.cmd` → task `WiFiPortal-AutoLogin` (runs `auto_login.js` hidden after logon);
    - `install_monitor.cmd` → task `WiFiPortal-Monitor` (runs `monitor_daemon.py` with `pythonw.exe`).
 5. Optional: run `enable_autologon.cmd` to enable Windows automatic desktop logon (requires administrator approval and your Windows password). Use `disable_autologon.cmd` to remove it.
+6. **One-click switch**: run `switch_on.cmd` to enable Windows auto-logon and the `WiFiPortal-AutoLogin` task together, `switch_off.cmd` to disable both without deleting files or credentials, and `switch_status.cmd` to inspect the combined state. The first enable saves a DPAPI-encrypted password copy (`windows_password.dat`); delete that file if you do not want the encrypted copy retained. The switch covers Windows auto-logon and `WiFiPortal-AutoLogin` only; the separate monitor tasks (`WiFiPortal-Monitor` / `CampusWiFiGuard-Monitor`) are managed independently.
 
 ## Configuration overview
 
@@ -66,11 +68,14 @@ For a non-Srun portal, set `"portalType": "browser"`, adjust `portalLoginPath` a
 | `install_monitor.cmd` / `uninstall_monitor.cmd` | Register/remove the logon task `WiFiPortal-Monitor` |
 | `monitor_status.cmd` | Show background monitor state |
 | `enable_autologon.cmd` / `disable_autologon.cmd` | Optional Windows auto-logon configuration (admin required) |
+| `switch_on.cmd` / `switch_off.cmd` | One-click master switch for Windows auto-logon + task `WiFiPortal-AutoLogin` (admin required) |
+| `switch_status.cmd` | Read-only one-click switch status (Windows auto-logon + logon task) |
 
 ## Security notes
 
 - Enabling Windows auto-logon lowers physical security: anyone with physical access can reach your desktop. The password is stored in the Windows LSA Secret (not plaintext in this repo), but it is still a local recoverable credential. Use only on a trusted personal PC.
-- Never commit `config.json`, `credentials.dat`, `state.json`, `monitor_state.json`, logs, or browser profiles. They are listed in `.gitignore`.
+- The one-click switch stores an additional DPAPI-encrypted copy in `windows_password.dat` under the current Windows user so it can re-enable auto-logon without asking again; delete that file if you prefer to enter the password each time.
+- Never commit `config.json`, `credentials.dat`, `windows_password.dat`, `state.json`, `monitor_state.json`, logs, or browser profiles. They are listed in `.gitignore`.
 
 ## Tests
 

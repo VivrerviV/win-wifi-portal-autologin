@@ -2,6 +2,7 @@
 config.json
 credentials.dat
 windows_password.dat
+switch_settings.json
 
 # Runtime state, locks, logs and browser profiles
 state.json

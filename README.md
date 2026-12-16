@@ -14,12 +14,14 @@
 - 完全识别不到任何 WiFi 信号时，**最多自动重启一次**，避免无限重启；
 - 有信号时连接目标 WiFi，检测外网是否已激活；
 - 未激活时自动打开认证门户，填写账号密码并登录；
+- **一键开关（同步提供）**：`switch_on.cmd` / `switch_off.cmd` 一次双击即可同时开启或关闭 **Windows 开机自动登录** 与 **开机任务 `WiFiPortal-AutoLogin`**；`switch_status.cmd` 查看当前状态。首次开启时保存一份经 DPAPI 加密的 Windows 密码，之后可反复一键切换；关闭不会删除配置、门户凭据和程序文件。
 - 提供低占用后台监控，掉线或会话过期时自动回连、重新认证；
 - 可选：配置 Windows 自动登录桌面（`AutoAdminLogon` + LSA Secret）；
 - 支持一键安装/卸载计划任务，以及 DPAPI 加密保存门户凭据。
 
 ## 功能特性
 
+- **一键开关（同步提供）**：`switch_on.cmd` 一键开启 Windows 自动登录和开机任务 `WiFiPortal-AutoLogin`；`switch_off.cmd` 一键关闭两者（不删除配置、凭据与计划任务本身，再次开启即可恢复）；`switch_status.cmd` 只读查看开关状态。
 - **开机恢复流程**：`netsh` 扫描 WiFi → 无任何 SSID 时重启一次 → 有信号时连接目标 WiFi → 外网探测 → 门户认证。
 - **重启防循环**：通过 `state.json` 记录 boot epoch 与重启标记，重启一次后仍无信号则停止重启并弹窗提示。
 - **两种门户适配**：
@@ -118,6 +120,21 @@
 
 **安全提示**：Windows 自动登录意味着任何能物理接触这台电脑的人都可以直接进入你的桌面。LSA Secret 虽然不会以明文出现在注册表或项目文件中，但仍属于本机可恢复凭据。请仅在个人自用、物理环境可信的电脑上启用；不要在公共或共享电脑上启用。此步骤需要管理员权限，UAC 弹窗需要你确认。
 
+### 6. 一键开关：一次双击开启 / 关闭整套自动登录（同步提供）
+
+如果不想分别操作自动登录和开机任务，可以直接使用项目同步提供的一键开关：
+
+| 文件 | 作用 |
+| --- | --- |
+| `switch_on.cmd` | **一键开启**：启用 `WiFiPortal-AutoLogin` 开机任务（不存在时自动调用 `install_task.ps1` 安装），并开启 Windows 开机自动登录直达桌面 |
+| `switch_off.cmd` | **一键关闭**：禁用 `WiFiPortal-AutoLogin` 开机任务并清除 Windows 自动登录配置；不删除程序、`config.json`、门户凭据 `credentials.dat` 和已保存的密码副本，随时可再次一键开启 |
+| `switch_status.cmd` | 只读查看当前状态：已开启 / 已关闭 / 部分开启，以及 Windows 自动登录、开机任务、密码保存状态 |
+
+- 开启或关闭时 Windows 会弹出一次 UAC，点击“是”即可。
+- 首次一键开启时会弹窗要求输入**当前 Windows 账户的登录密码**并校验；校验通过后，脚本会把一份仅当前 Windows 用户可解密的 DPAPI 加密副本保存到 `windows_password.dat`，之后再次开启无需重新输入密码（若修改过 Windows 密码，旧副本校验失败时会自动弹窗要求输入新密码并更新）。
+- 关闭后不会修改 WiFi 配置文件，也不会删除 `windows_password.dat`；如果不想保留加密副本，可在关闭后手动删除该文件。
+- 一键开关的控制范围是 **Windows 开机自动登录 + 开机任务 `WiFiPortal-AutoLogin`**；独立的后台监控任务（`WiFiPortal-Monitor` 或 `CampusWiFiGuard-Monitor`）不受影响，需要时用各自的卸载脚本管理。
+
 ## 配置参考（`config.json`）
 
 | 字段 | 默认值 | 说明 |
@@ -186,6 +203,8 @@ win-wifi-portal-autologin/
 ├─ set_credentials.ps1      # DPAPI 凭据设置窗口（extract_edge_login.js 辅助预填账号）
 ├─ decrypt_secret.ps1       # 解密 credentials.dat（仅 Node 认证模块调用）
 ├─ autologon.ps1            # 可选的 Windows 自动登录开关
+├─ switch.ps1               # 一键开关核心：同时切换 Windows 自动登录与开机任务（DPAPI 保存密码副本）
+├─ switch_on.cmd / switch_off.cmd / switch_status.cmd # 一键开启 / 一键关闭 / 查看状态
 ├─ install_task.ps1 / uninstall_task.ps1       # 开机任务安装/卸载
 ├─ install_monitor.ps1 / uninstall_monitor.ps1 # 监控任务安装/卸载
 ├─ run_hidden.vbs           # 无窗口启动 auto_login.js
@@ -200,6 +219,7 @@ win-wifi-portal-autologin/
 - `credentials.dat`：DPAPI 加密的门户凭据；
 - `state.json`、`monitor_state.json`、`monitor.pid`、`run.lock`；
 - `logs/auto_login.log`、`logs/monitor.log`、`logs/autologon_result.json` 等；
+- `windows_password.dat`（使用一键开关后生成的 DPAPI 加密密码副本）、`last_result.json`、`switch.log`；
 - `browser-profile/`：Edge 临时 profile 目录（通常会自动清理）。
 
 ## 测试
@@ -240,11 +260,12 @@ A：不会。当前连接的是其他 WiFi 时，监控只记录为 `other_netwo
 A：`install_task.ps1` 在无法注册计划任务时会退回当前用户“启动”文件夹快捷方式；`install_monitor.ps1` 需要能创建计划任务，建议在管理员 PowerShell 中运行，或检查系统是否禁用了 Task Scheduler。
 
 **Q：如何彻底关闭所有自动化？**
-A：依次运行 `uninstall_monitor.cmd`、`uninstall_autostart.cmd`；如果启用了 Windows 自动登录，再运行 `disable_autologon.cmd`。程序与日志会保留，可手动删除目录。
+A：双击 `switch_off.cmd` 可一键关闭 Windows 自动登录与开机任务 `WiFiPortal-AutoLogin`；后台监控任务再运行 `uninstall_monitor.cmd`（以及若另行安装过的 `uninstall_autostart.cmd`）。程序、配置与日志会保留，可手动删除目录。
 
 ## 安全与隐私
 
 - 门户凭据仅保存在本机：`credentials.dat` 使用 Windows DPAPI（`CurrentUser`）加密，只有加密时的 Windows 用户可解密；
+- 一键开关的 `windows_password.dat` 同样是 Windows DPAPI（`CurrentUser`）加密副本，仅供当前 Windows 用户在本机再次一键开启自动登录使用；删除后下次开启会重新弹窗要求输入密码；
 - 日志不记录密码、Cookie、access_token 等敏感内容；
 - Edge 自动登录使用独立临时 profile，不读取你日常浏览器配置与保存的密码；`extract_edge_login.js` 只读取目标门户主机已保存的**用户名**用于预填，不读取浏览器密码；
 - 程序会访问 MIUI 204 与微软 NCSI 探测端点判断外网连通性，并访问你配置的认证门户；不连接任何第三方统计或云服务；
