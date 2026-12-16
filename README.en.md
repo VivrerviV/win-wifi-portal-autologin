@@ -81,6 +81,17 @@ python tests/test_monitor_daemon.py
 
 The integration test `tests/monitor_flow.test.js` is skipped unless `RUN_INTEGRATION=1` is set on a configured machine.
 
+## Pairing: unattended remote startup on portal-authenticated Wi-Fi
+
+This project covers the boot phase so an unattended PC reaches the desktop, joins Wi-Fi and completes the first portal login; long-running protection afterwards can be handed to [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard):
+
+1. External power-on hardware (remote smart plug / power-on card, etc.) powers up the PC;
+2. **This project**: `enable_autologon.cmd` (optional) configures Windows auto-logon straight to the desktop; the logon task `WiFiPortal-AutoLogin` installed by `install_autostart.cmd` handles the cold boot — waits for the USB Wi-Fi adapter, reboots at most once when no SSID is visible, connects the target Wi-Fi and completes the first portal login;
+3. [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard) covers the resident phase: lightweight probes every 10 seconds, automatic reconnect and on-demand re-authentication after drops, session expiry or portal interception, with near-zero idle cost (skip this project's `install_monitor.cmd` when pairing);
+4. Once the network is back, a remote-control app (RustDesk, ToDesk, Sunlogin, RDP, ...) can connect from outside.
+
+Each project keeps its own `config.json` and DPAPI-encrypted credentials; graphical captchas still need one manual input. See the [GitHub profile](https://github.com/VivrerviV) for the full chain.
+
 ## License
 
 [MIT](LICENSE) © 2026 VivrerviV

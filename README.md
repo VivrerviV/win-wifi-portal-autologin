@@ -260,6 +260,17 @@ A：依次运行 `uninstall_monitor.cmd`、`uninstall_autostart.cmd`；如果启
 - 自动登录 Windows 桌面需要管理员权限，并且不适用于已加入域且受组策略限制的账户；
 - 外网探测端点固定为 MIUI 204 与微软 NCSI；若所在网络拦截这两个地址，可能误判为离线，需要自行修改 `lib/monitor_core.js`、`monitor_daemon.py` 与 `auto_login.js` 中的探测地址（并保持探测名与预期响应一致）。
 
+## 搭配使用：网页认证 Wi-Fi 下的远程开机与远程控制
+
+本项目负责“开机段”，使主机在无人值守时自动进入桌面、连上 Wi-Fi 并完成首次门户认证；开机之后的长期守护可交给 [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard)：
+
+1. **外接自动开机硬件**（远程开机插座、开机卡等）给主机上电；
+2. **本项目**：`enable_autologon.cmd`（可选）配置 Windows 自动登录直达桌面；`install_autostart.cmd` 注册的开机任务 `WiFiPortal-AutoLogin` 处理彻底关机后的冷启动——等待 USB 无线网卡就绪、完全无信号时最多重启一次、连接目标 Wi-Fi 并完成首次门户认证；
+3. [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard) 负责驻留段：每 10 秒轻量探测，运行中掉线、会话过期或被门户拦截时自动回连并按需重新认证，在线时近零占用（组合使用时可不安装本项目的 `install_monitor.cmd`）；
+4. 网络恢复后，RustDesk / ToDesk / 向日葵 / RDP 等远程控制程序即可从外部接入。
+
+两个项目各自配置 `config.json` 并各自保存一份 DPAPI 凭据；图形验证码仍需人工输入一次。更完整的链路说明见 [GitHub 主页](https://github.com/VivrerviV)。
+
 ## 许可证
 
 [MIT](LICENSE) © 2026 VivrerviV
