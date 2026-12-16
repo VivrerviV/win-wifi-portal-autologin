@@ -269,7 +269,7 @@ A：依次运行 `uninstall_monitor.cmd`、`uninstall_autostart.cmd`；如果启
 3. [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard) 负责驻留段：每 10 秒轻量探测，运行中掉线、会话过期或被门户拦截时自动回连并按需重新认证，在线时近零占用（组合使用时可不安装本项目的 `install_monitor.cmd`）；
 4. 网络恢复后，RustDesk / ToDesk / 向日葵 / RDP 等远程控制程序即可从外部接入。
 
-两个项目各自配置 `config.json` 并各自保存一份 DPAPI 凭据；图形验证码仍需人工输入一次。更完整的链路说明见 [GitHub 主页](https://github.com/VivrerviV)。
+两个项目各自配置 `config.json` 并各自保存一份 DPAPI 凭据；图形验证码仍需人工输入一次。更完整的链路说明与部署步骤见 [portal-wifi-remote-kit](https://github.com/VivrerviV/portal-wifi-remote-kit)。
 
 ## 许可证
 

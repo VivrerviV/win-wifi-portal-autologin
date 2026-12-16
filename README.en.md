@@ -90,7 +90,7 @@ This project covers the boot phase so an unattended PC reaches the desktop, join
 3. [campus-wifi-guard](https://github.com/VivrerviV/campus-wifi-guard) covers the resident phase: lightweight probes every 10 seconds, automatic reconnect and on-demand re-authentication after drops, session expiry or portal interception, with near-zero idle cost (skip this project's `install_monitor.cmd` when pairing);
 4. Once the network is back, a remote-control app (RustDesk, ToDesk, Sunlogin, RDP, ...) can connect from outside.
 
-Each project keeps its own `config.json` and DPAPI-encrypted credentials; graphical captchas still need one manual input. See the [GitHub profile](https://github.com/VivrerviV) for the full chain.
+Each project keeps its own `config.json` and DPAPI-encrypted credentials; graphical captchas still need one manual input. See [portal-wifi-remote-kit](https://github.com/VivrerviV/portal-wifi-remote-kit) for the full chain and deployment steps.
 
 ## License
 
